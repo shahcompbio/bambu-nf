@@ -4,6 +4,7 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { PREPROCESS_READS                    } from '../subworkflows/local/preprocess_reads/main'
+include { SAMTOOLS_VIEW as CRAM_TO_BAM        } from '../modules/nf-core/samtools/view/main'
 include { NANOPLOT                            } from '../modules/nf-core/nanoplot/main'
 include { BAMBU_ASSEMBLY as BAMBU             } from '../modules/local/bambu/assembly/main'
 include { BAMBU_ASSEMBLY as BAMBU_MERGE       } from '../modules/local/bambu/assembly/main'
@@ -31,17 +32,47 @@ workflow BAMBU_NF {
     // begin workflow
     ch_versions = Channel.empty()
     ch_multiqc_files = Channel.empty()
+
+    // detect CRAM vs BAM inputs and convert CRAM to BAM
+    ch_samplesheet
+        .map { meta, bam, bai, rds -> tuple(meta, bam, bai, rds) }
+        .branch { meta, bam, bai, rds ->
+            cram: bam.toString().endsWith('.cram')
+            return tuple(meta, bam, bai, rds)
+            bam: true
+            return tuple(meta, bam, bai, rds)
+        }
+        .set { ch_input_branched }
+
+    // convert CRAM to BAM using samtools view
+    ch_cram_for_convert = ch_input_branched.cram.map { meta, cram, crai, rds -> tuple(meta, cram, crai) }
+    CRAM_TO_BAM(
+        ch_cram_for_convert,
+        [[id: 'genome'], file(params.fasta)],
+        [],
+        "bai",
+    )
+    ch_versions = ch_versions.mix(CRAM_TO_BAM.out.versions)
+
+    // rejoin converted BAMs with native BAMs
+    ch_converted = CRAM_TO_BAM.out.bam
+        .join(CRAM_TO_BAM.out.bai)
+        .join(ch_input_branched.cram.map { meta, bam, bai, rds -> tuple(meta, rds) })
+        .map { meta, bam, bai, rds -> tuple(meta, bam, bai, rds) }
+
+    ch_unified = ch_input_branched.bam.mix(ch_converted)
+
     // preprocess reads by filtering and creating read classes
     if (!params.skip_preprocessing) {
-        input_ch = ch_samplesheet.map { meta, bam, bai, rds -> tuple(meta, bam, bai) }
+        input_ch = ch_unified.map { meta, bam, bai, rds -> tuple(meta, bam, bai) }
         PREPROCESS_READS(input_ch, params.skip_filter_reads, params.filter_acc_reads)
         rc_ch = PREPROCESS_READS.out.reads
         bam_ch = PREPROCESS_READS.out.bam
         ch_versions = ch_versions.mix(PREPROCESS_READS.out.versions)
     }
     else {
-        rc_ch = ch_samplesheet.map { meta, bam, bai, rds -> tuple(meta, rds) }
-        bam_ch = ch_samplesheet.map { meta, bam, bai, rds -> tuple(meta, bam) }
+        rc_ch = ch_unified.map { meta, bam, bai, rds -> tuple(meta, rds) }
+        bam_ch = ch_unified.map { meta, bam, bai, rds -> tuple(meta, bam) }
     }
     // qc samples
     if (!params.skip_qc) {

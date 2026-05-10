@@ -1,0 +1,51 @@
+nextflow_pipeline {
+
+    name "Test bambu-nf pipeline"
+    script "main.nf"
+
+    tag "pipeline"
+    tag "pipeline_stub"
+
+    test("single sample - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                input           = "${projectDir}/tests/samplesheet_stub_single.csv"
+                fasta           = "${params.pipelines_testdata_base_path}proteomegenerator3/reference/Homo_sapiens.GRCh38.dna_sm.primary_assembly_chr9_1_1000000.fa"
+                gtf             = "${params.pipelines_testdata_base_path}proteomegenerator3/reference/Homo_sapiens.GRCh38.91_chr9_1_1000000.gtf"
+                single_sample   = true
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().count { true } > 0 }
+            )
+        }
+    }
+
+    test("multisample merge - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                input           = "${projectDir}/tests/samplesheet_stub_multi.csv"
+                fasta           = "${params.pipelines_testdata_base_path}proteomegenerator3/reference/Homo_sapiens.GRCh38.dna_sm.primary_assembly_chr9_1_1000000.fa"
+                gtf             = "${params.pipelines_testdata_base_path}proteomegenerator3/reference/Homo_sapiens.GRCh38.91_chr9_1_1000000.gtf"
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().count { true } > 0 }
+            )
+        }
+    }
+}

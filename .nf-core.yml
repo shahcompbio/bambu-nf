@@ -13,6 +13,12 @@ lint:
     - .github/PULL_REQUEST_TEMPLATE.md
     - assets/email_template.txt
     - docs/README.md
+    - .prettierrc.yml
+    - .github/workflows/branch.yml
+    - .github/workflows/linting_comment.yml
+    - .github/workflows/linting.yml
+    - .gitignore
+    - .prettierignore
   nextflow_config:
     - manifest.name
     - manifest.homePage
@@ -20,8 +26,11 @@ lint:
     - validation.help.afterText
     - validation.summary.beforeText
     - validation.summary.afterText
+    - config_profiles
   multiqc_config:
     - report_comment
+    - export_plots
+  nf_test_content: False
   files_exist:
     - CODE_OF_CONDUCT.md
     - assets/nf-core-bambu-nf_logo_light.png
@@ -30,6 +39,10 @@ lint:
     - .github/ISSUE_TEMPLATE/config.yml
     - .github/workflows/awstest.yml
     - .github/workflows/awsfulltest.yml
+    - .github/workflows/nf-test.yml
+    - .github/actions/get-shards/action.yml
+    - .github/actions/nf-test/action.yml
+    - docs/CONTRIBUTING.md
 
 template:
   org: shahcompbio
