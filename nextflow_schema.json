@@ -65,6 +65,10 @@
                     "help_text": "This parameter is *mandatory* if `--genome` is not specified. If you don't have a BWA index available this will be generated for you automatically. Combine with `--save_reference` to save BWA index for future runs.",
                     "fa_icon": "far fa-file-code"
                 },
+                "gtf": {
+                    "type": "string",
+                    "description": "Path to reference transcriptome"
+                },
                 "igenomes_ignore": {
                     "type": "boolean",
                     "description": "Do not load the iGenomes reference config.",
@@ -216,7 +220,7 @@
                     "type": "string",
                     "fa_icon": "far fa-check-circle",
                     "description": "Base URL or local path to location of pipeline test dataset files",
-                    "default": "https://raw.githubusercontent.com/nf-core/test-datasets/",
+                    "default": "https://raw.githubusercontent.com/apsteinberg/test-datasets/",
                     "hidden": true
                 },
                 "trace_report_suffix": {
@@ -224,6 +228,74 @@
                     "fa_icon": "far calendar",
                     "description": "Suffix to add to the trace report filename. Default is the date and time in the format yyyy-MM-dd_HH-mm-ss.",
                     "hidden": true
+                }
+            }
+        },
+        "read_filtering": {
+            "title": "Read filtering",
+            "type": "object",
+            "description": "pre-filter reads before assembly",
+            "default": "",
+            "properties": {
+                "skip_filter_reads": {
+                    "type": "boolean",
+                    "description": "skip read filtering on mapq and read length"
+                },
+                "mapq": {
+                    "type": "integer",
+                    "default": 20,
+                    "description": "min mapq for read filtering"
+                },
+                "read_len": {
+                    "type": "integer",
+                    "default": 500,
+                    "description": "min read length for read filtering"
+                },
+                "filter_acc_reads": {
+                    "type": "boolean",
+                    "description": "filter reads on accessory chromosomes; sometimes causes issues for bambu"
+                }
+            }
+        },
+        "bambu_parameters": {
+            "title": "Bambu parameters",
+            "type": "object",
+            "description": "parameters for transcript assembly",
+            "default": "",
+            "properties": {
+                "skip_preprocessing": {
+                    "type": "boolean",
+                    "description": "use previously generated bambu read classes"
+                },
+                "NDR": {
+                    "type": "number",
+                    "description": "set novel discovery rate for Bambu"
+                },
+                "yieldsize": {
+                    "type": "number",
+                    "default": 100000,
+                    "description": "Number of reads to process; lower helps with memory"
+                },
+                "recommended_NDR": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "run bambu with recommended NDR"
+                },
+                "single_sample": {
+                    "type": "boolean",
+                    "description": "run bambu on samples separately"
+                },
+                "skip_multisample": {
+                    "type": "boolean",
+                    "description": "skip multisample transcript assembly"
+                },
+                "multisample_quant": {
+                    "type": "boolean",
+                    "description": "run quantification after multisample transcript assembly"
+                },
+                "quant_only": {
+                    "type": "boolean",
+                    "description": "run bambu in quantification mode only"
                 }
             }
         }
@@ -240,6 +312,18 @@
         },
         {
             "$ref": "#/$defs/generic_options"
+        },
+        {
+            "$ref": "#/$defs/read_filtering"
+        },
+        {
+            "$ref": "#/$defs/bambu_parameters"
         }
-    ]
+    ],
+    "properties": {
+        "skip_qc": {
+            "type": "boolean",
+            "description": "skip read QC (performed post-filtering)"
+        }
+    }
 }
