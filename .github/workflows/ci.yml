@@ -40,6 +40,10 @@ jobs:
       - name: Set up nf-test
         uses: nf-core/setup-nf-test@v1
 
+      - name: Install samtools for stub version checks
+        run: |
+          sudo apt-get update && sudo apt-get install -y samtools
+
       - name: Run nf-test stub tests
         continue-on-error: ${{ matrix.NXF_VER == 'latest-everything' }}
         run: |
