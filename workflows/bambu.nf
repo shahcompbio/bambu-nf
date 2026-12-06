@@ -99,6 +99,8 @@ workflow BAMBU_NF {
     }
     ref_gtf = params.gtf ? file(params.gtf, checkIfExists: true) : []
     ch_annotations = params.annotations ? file(params.annotations, checkIfExists: true) : []
+    def fasta_fai_file = file("${params.fasta}.fai")
+    ch_fasta_fai = fasta_fai_file.exists() ? fasta_fai_file : []
     single_se_ch = Channel.empty()
     merge_se_ch = Channel.empty()
     quantonly_se_ch = Channel.empty()
@@ -114,7 +116,7 @@ workflow BAMBU_NF {
             .combine(ch_NDR)
             .map(NDRmetamap)
             .map { meta, rds -> [meta, rds, ref_gtf] }
-        BAMBU(bambu_input_ch, params.yieldsize, params.fasta, ch_annotations)
+        BAMBU(bambu_input_ch, params.yieldsize, params.fasta, ch_fasta_fai, ch_annotations)
         single_se_ch = BAMBU.out.se
         ch_versions = ch_versions.mix(BAMBU.out.versions)
     }
@@ -128,7 +130,7 @@ workflow BAMBU_NF {
             .map(NDRmetamap)
             .map { meta, rds -> [meta, rds, ref_gtf] }
         // merge_input_ch.view()
-        BAMBU_MERGE(merge_input_ch, params.yieldsize, params.fasta, ch_annotations)
+        BAMBU_MERGE(merge_input_ch, params.yieldsize, params.fasta, ch_fasta_fai, ch_annotations)
         ch_versions = ch_versions.mix(BAMBU_MERGE.out.versions)
         // run multisample quantification
         if (params.multisample_quant) {
@@ -141,7 +143,7 @@ workflow BAMBU_NF {
                     return [meta, bam, ext_gtf]
                 }
             // merge_quant_ch.view()
-            BAMBU_MERGE_QUANT(merge_quant_ch, params.yieldsize, params.fasta, [])
+            BAMBU_MERGE_QUANT(merge_quant_ch, params.yieldsize, params.fasta, ch_fasta_fai, [])
             ch_versions = ch_versions.mix(BAMBU_MERGE_QUANT.out.versions)
             // collect all summarized experiments for each NDR
             se_ch = BAMBU_MERGE_QUANT.out.se
@@ -162,7 +164,7 @@ workflow BAMBU_NF {
             .combine(ch_NDR)
             .map(NDRmetamap)
             .map { meta, bam -> [meta, bam, ref_gtf] }
-        BAMBU_QUANT(input_quant_ch, params.yieldsize, params.fasta, ch_annotations)
+        BAMBU_QUANT(input_quant_ch, params.yieldsize, params.fasta, ch_fasta_fai, ch_annotations)
         ch_versions = ch_versions.mix(BAMBU_QUANT.out.versions)
 
         if (!params.skip_multisample && sample_count > 1) {

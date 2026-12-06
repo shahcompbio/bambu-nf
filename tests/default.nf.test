@@ -100,16 +100,20 @@ nextflow_pipeline {
                 inputsDir.mkdirs()
                 def cramFile   = new File(inputsDir, "sample1.cram")
                 def craiFile   = new File(inputsDir, "sample1.cram.crai")
+                def faFile     = new File(inputsDir, "genome.fa")
+                def faiFile    = new File(inputsDir, "genome.fa.fai")
                 def rdsFile    = new File(inputsDir, "annotations.rds")
                 def ssFile     = new File(inputsDir, "samplesheet_cram.csv")
                 cramFile.text  = "stub"
                 craiFile.text  = "stub"
+                faFile.text    = ">chr1\nACGT\n"
+                faiFile.text   = "chr1\t4\t6\t4\t5\n"
                 rdsFile.text   = "stub"
                 ssFile.text    = "sample,bam,bai\nsample1,${cramFile.absolutePath},${craiFile.absolutePath}\n"
 
                 outdir             = "$outputDir"
                 input              = ssFile.absolutePath
-                fasta              = "${testdata}proteomegenerator3/reference/Homo_sapiens.GRCh38.dna_sm.primary_assembly_chr9_1_1000000.fa"
+                fasta              = faFile.absolutePath
                 gtf                = null
                 annotations        = rdsFile.absolutePath
                 quant_only         = true

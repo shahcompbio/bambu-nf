@@ -49,7 +49,10 @@ yieldsize <- if (is.null(opt$yieldsize) || opt$yieldsize == "NULL" || !nzchar(op
     val
 }
 
-# Wrap reference genome path in Rsamtools::FaFile to avoid online BSgenome lookup
+# Ensure FASTA index exists before wrapping in Rsamtools::FaFile to avoid online BSgenome lookup
+if (!file.exists(paste0(opt$ref_genome, ".fai"))) {
+    Rsamtools::indexFa(opt$ref_genome)
+}
 fa.file <- Rsamtools::FaFile(opt$ref_genome)
 
 ####################

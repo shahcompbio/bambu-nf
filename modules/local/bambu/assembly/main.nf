@@ -12,6 +12,7 @@ process BAMBU_ASSEMBLY {
     tuple val(meta), path(rds, arity: '1..*'), path(ref_gtf, stageAs: 'reference.gtf')
     val yieldsize
     path ref_genome
+    path ref_genome_fai
     path annotations, stageAs: 'prebuilt_annotations.rds'
 
     output:
