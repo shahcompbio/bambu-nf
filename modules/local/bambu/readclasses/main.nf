@@ -3,7 +3,7 @@ process BAMBU_READCLASSES {
     tag "${meta.id}"
     // temporary label for testing
     label 'process_high_memory'
-    publishDir "${params.outdir}/${meta.id}", mode: 'copy', overwrite: true
+    publishDir path: { "${params.outdir}/${meta.id}" }, mode: 'copy', overwrite: true
 
     conda "${moduleDir}/environment.yml"
     container "quay.io/shahlab_singularity/bambu:HongYhong_fix"
@@ -41,18 +41,14 @@ process BAMBU_READCLASSES {
     """
 
     stub:
-    def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
-    // TODO nf-core: A stub section should mimic the execution of the original module as best as possible
-    //               Have a look at the following examples:
-    //               Simple example: https://github.com/nf-core/modules/blob/818474a292b4860ae8ff88e149fbcda68814114d/modules/nf-core/bcftools/annotate/main.nf#L47-L63
-    //               Complex example: https://github.com/nf-core/modules/blob/818474a292b4860ae8ff88e149fbcda68814114d/modules/nf-core/bedtools/split/main.nf#L38-L54
     """
-    touch ${prefix}.bam
+    touch ${prefix}.rds
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
-        bambu: \$(samtools --version |& sed '1!d ; s/samtools //')
+        r-base: stub
+        bambu: stub
     END_VERSIONS
     """
 }

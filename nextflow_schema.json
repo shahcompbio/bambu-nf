@@ -20,7 +20,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns (sample, bam, bai), and a header row. Both BAM and CRAM files are accepted in the bam column (with corresponding .bai or .crai index in the bai column). CRAM files are automatically converted to BAM before processing.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -68,6 +68,14 @@
                 "gtf": {
                     "type": "string",
                     "description": "Path to reference transcriptome"
+                },
+                "annotations": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.rds$",
+                    "description": "Path to prebuilt Bambu annotations RDS file.",
+                    "help_text": "Optional prebuilt Bambu annotations object saved as an .rds file via `saveRDS(prepareAnnotations(gtf), 'annotations.rds')`. When provided, skips `prepareAnnotations()` per sample."
                 },
                 "igenomes_ignore": {
                     "type": "boolean",

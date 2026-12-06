@@ -17,15 +17,15 @@
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^\\S+\\.bam$",
-                "errorMessage": "bam file for aligned reads must be provided, cannot contain spaces and must have extension '.bam'"
+                "pattern": "^\\S+\\.(bam|cram)$",
+                "errorMessage": "Aligned reads file must be provided, cannot contain spaces and must have extension '.bam' or '.cram'"
             },
             "bai": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^\\S+\\.bai$",
-                "errorMessage": "bai file for aligned bam cannot contain spaces and must have extension '.bai'"
+                "pattern": "^\\S+\\.(bai|crai)$",
+                "errorMessage": "Index file for aligned reads cannot contain spaces and must have extension '.bai' or '.crai'"
             },
             "rcFile": {
                 "type": "string",

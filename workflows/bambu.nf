@@ -4,6 +4,7 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { PREPROCESS_READS                    } from '../subworkflows/local/preprocess_reads/main'
+include { SAMTOOLS_VIEW as CRAM_TO_BAM        } from '../modules/nf-core/samtools/view/main'
 include { NANOPLOT                            } from '../modules/nf-core/nanoplot/main'
 include { BAMBU_ASSEMBLY as BAMBU             } from '../modules/local/bambu/assembly/main'
 include { BAMBU_ASSEMBLY as BAMBU_MERGE       } from '../modules/local/bambu/assembly/main'
@@ -31,17 +32,47 @@ workflow BAMBU_NF {
     // begin workflow
     ch_versions = Channel.empty()
     ch_multiqc_files = Channel.empty()
+
+    // detect CRAM vs BAM inputs and convert CRAM to BAM
+    ch_samplesheet
+        .map { meta, bam, bai, rds -> tuple(meta, bam, bai, rds) }
+        .branch { meta, bam, bai, rds ->
+            cram: bam.toString().endsWith('.cram')
+            return tuple(meta, bam, bai, rds)
+            bam: true
+            return tuple(meta, bam, bai, rds)
+        }
+        .set { ch_input_branched }
+
+    // convert CRAM to BAM using samtools view
+    ch_cram_for_convert = ch_input_branched.cram.map { meta, cram, crai, rds -> tuple(meta, cram, crai) }
+    CRAM_TO_BAM(
+        ch_cram_for_convert,
+        [[id: 'genome'], file(params.fasta)],
+        [],
+        "bai",
+    )
+    ch_versions = ch_versions.mix(CRAM_TO_BAM.out.versions)
+
+    // rejoin converted BAMs with native BAMs
+    ch_converted = CRAM_TO_BAM.out.bam
+        .join(CRAM_TO_BAM.out.bai)
+        .join(ch_input_branched.cram.map { meta, bam, bai, rds -> tuple(meta, rds) })
+        .map { meta, bam, bai, rds -> tuple(meta, bam, bai, rds) }
+
+    ch_unified = ch_input_branched.bam.mix(ch_converted)
+
     // preprocess reads by filtering and creating read classes
     if (!params.skip_preprocessing) {
-        input_ch = ch_samplesheet.map { meta, bam, bai, rds -> tuple(meta, bam, bai) }
+        input_ch = ch_unified.map { meta, bam, bai, rds -> tuple(meta, bam, bai) }
         PREPROCESS_READS(input_ch, params.skip_filter_reads, params.filter_acc_reads)
         rc_ch = PREPROCESS_READS.out.reads
         bam_ch = PREPROCESS_READS.out.bam
         ch_versions = ch_versions.mix(PREPROCESS_READS.out.versions)
     }
     else {
-        rc_ch = ch_samplesheet.map { meta, bam, bai, rds -> tuple(meta, rds) }
-        bam_ch = ch_samplesheet.map { meta, bam, bai, rds -> tuple(meta, bam) }
+        rc_ch = ch_unified.map { meta, bam, bai, rds -> tuple(meta, rds) }
+        bam_ch = ch_unified.map { meta, bam, bai, rds -> tuple(meta, bam) }
     }
     // qc samples
     if (!params.skip_qc) {
@@ -66,20 +97,26 @@ workflow BAMBU_NF {
         new_meta.NDR = NDR
         return [new_meta, rds]
     }
-    ref_gtf_ch = channel.of(params.gtf)
+    ref_gtf = params.gtf ? file(params.gtf, checkIfExists: true) : []
+    ch_annotations = params.annotations ? file(params.annotations, checkIfExists: true) : []
+    def fasta_fai_file = file("${params.fasta}.fai")
+    ch_fasta_fai = fasta_fai_file.exists() ? fasta_fai_file : []
     single_se_ch = Channel.empty()
     merge_se_ch = Channel.empty()
     quantonly_se_ch = Channel.empty()
     // run single sample assembly & quant with read classes
     // count samples; if only one sample is provided, run single sample mode
     sample_count = countSamples(params.input)
-    if (sample_count == 1 || params.single_sample) {
+    if ((sample_count == 1 || params.single_sample) && !params.quant_only) {
+        if (sample_count == 1) {
+            log.info "1 sample detected; switching to single sample mode"
+        }
         // combine read classes and NDR channels
         bambu_input_ch = rc_ch
             .combine(ch_NDR)
             .map(NDRmetamap)
-            .combine(ref_gtf_ch)
-        BAMBU(bambu_input_ch, params.yieldsize, params.fasta)
+            .map { meta, rds -> [meta, rds, ref_gtf] }
+        BAMBU(bambu_input_ch, params.yieldsize, params.fasta, ch_fasta_fai, ch_annotations)
         single_se_ch = BAMBU.out.se
         ch_versions = ch_versions.mix(BAMBU.out.versions)
     }
@@ -91,9 +128,9 @@ workflow BAMBU_NF {
         merge_input_ch = merge_ch
             .combine(ch_NDR)
             .map(NDRmetamap)
-            .combine(ref_gtf_ch)
+            .map { meta, rds -> [meta, rds, ref_gtf] }
         // merge_input_ch.view()
-        BAMBU_MERGE(merge_input_ch, params.yieldsize, params.fasta)
+        BAMBU_MERGE(merge_input_ch, params.yieldsize, params.fasta, ch_fasta_fai, ch_annotations)
         ch_versions = ch_versions.mix(BAMBU_MERGE.out.versions)
         // run multisample quantification
         if (params.multisample_quant) {
@@ -106,7 +143,7 @@ workflow BAMBU_NF {
                     return [meta, bam, ext_gtf]
                 }
             // merge_quant_ch.view()
-            BAMBU_MERGE_QUANT(merge_quant_ch, params.yieldsize, params.fasta)
+            BAMBU_MERGE_QUANT(merge_quant_ch, params.yieldsize, params.fasta, ch_fasta_fai, [])
             ch_versions = ch_versions.mix(BAMBU_MERGE_QUANT.out.versions)
             // collect all summarized experiments for each NDR
             se_ch = BAMBU_MERGE_QUANT.out.se
@@ -126,18 +163,11 @@ workflow BAMBU_NF {
         input_quant_ch = bam_ch
             .combine(ch_NDR)
             .map(NDRmetamap)
-            .combine(ref_gtf_ch)
-        BAMBU_QUANT(input_quant_ch, [], params.fasta)
+            .map { meta, bam -> [meta, bam, ref_gtf] }
+        BAMBU_QUANT(input_quant_ch, params.yieldsize, params.fasta, ch_fasta_fai, ch_annotations)
         ch_versions = ch_versions.mix(BAMBU_QUANT.out.versions)
-        // This works - branching based on channel contents
-        BAMBU_QUANT.out.se
-            .toList()
-            .branch {
-                multiple: it.size() > 1
-                single: it.size() == 1
-            }
 
-        if (!params.skip_multisample) {
+        if (!params.skip_multisample && sample_count > 1) {
             // collect all summarized experiments
             se_quant_ch = BAMBU_QUANT.out.se
                 .map { meta, se ->
@@ -229,8 +259,7 @@ workflow BAMBU_NF {
 */
 
 def countSamples(input) {
-    def lines = file(input).readLines()
+    def lines = file(input).readLines().findAll { it.trim() }
     def sample_count = lines.size() - 1
-    println("1 sample detected; switching to single sample mode")
     return sample_count
 }

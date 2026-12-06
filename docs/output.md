@@ -6,28 +6,55 @@ This document describes the output produced by the pipeline. Most of the plots a
 
 The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
-
 ## Pipeline overview
 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
 
-- [FastQC](#fastqc) - Raw read QC
+- [NanoPlot](#nanoplot) - Long-read alignment QC (unless `--skip_qc` is set)
+- [Bambu transcript assembly and quantification](#bambu-transcript-assembly-and-quantification) - Single-sample assembly, multi-sample merged assembly/quantification, or `--quant_only` quantification
+- [Detected transcript filtering](#detected-transcript-filtering) - Filtering for transcripts with full-length read support (`detected_transcripts.gtf`)
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
-### FastQC
+### NanoPlot
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `fastqc/`
-  - `*_fastqc.html`: FastQC report containing quality metrics.
-  - `*_fastqc.zip`: Zip archive containing the FastQC report, tab-delimited data file and plot images.
+- `nanoplot/<sample>/`
+  - `<sample>.NanoStats.txt`: summary alignment quality and read-length metrics.
+  - `*.html`: interactive NanoPlot QC plots.
 
 </details>
 
-[FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. It provides information about the quality score distribution across your reads, per base sequence content (%A/T/G/C), adapter contamination and overrepresented sequences. For further reading and documentation see the [FastQC help pages](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/).
+[NanoPlot](https://github.com/wdecoster/NanoPlot) generates long-read quality and read-length QC metrics on the (filtered) BAM files.
+
+### Bambu transcript assembly and quantification
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- Single-sample or multi-sample merge mode (`<sample>/transcriptome_NDR_<NDR>/` or `merge/transcriptome_NDR_<NDR>/`):
+  - `se.RData` / `merged_se.RData`: R `SummarizedExperiment` object containing counts and transcript ranges.
+  - `extended_annotations.gtf`: extended transcript annotation GTF (discovery modes).
+  - `counts_transcript.txt`, `CPM_transcript.txt`, `fullLengthCounts_transcript.txt`, `uniqueCounts_transcript.txt`, `counts_gene.txt`: transcript- and gene-level expression tables.
+  - `bambu_assembly.log`: Bambu run log.
+- Quantification-only mode (`--quant_only`):
+  - `quant/<sample>/`: per-sample `counts_transcript.txt`, `CPM_transcript.txt`, `fullLengthCounts_transcript.txt`, `uniqueCounts_transcript.txt`, `counts_gene.txt`, `se.RData`, and `bambu_assembly.log`.
+  - `quant/` (when multiple samples are provided without `--skip_multisample`): merged `merged_se.RData` and combined count tables.
+
+</details>
+
+[Bambu](https://github.com/GoekeLab/bambu) performs transcript discovery and/or isoform quantification from long-read alignments.
+
+### Detected transcript filtering
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `<sample>/transcriptome_NDR_<NDR>/detected_transcripts.gtf` (or `merge/transcriptome_NDR_<NDR>/detected_transcripts.gtf`): GTF subset to transcripts with `fullLengthCounts > 1`.
+
+</details>
 
 ### MultiQC
 

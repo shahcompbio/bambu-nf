@@ -1,0 +1,143 @@
+nextflow_pipeline {
+
+    name "Test bambu-nf pipeline"
+    script "main.nf"
+
+    tag "pipeline"
+    tag "pipeline_stub"
+
+    test("single sample - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                def testdata    = "https://raw.githubusercontent.com/apsteinberg/test-datasets/"
+                outdir          = "$outputDir"
+                input           = "${projectDir}/tests/samplesheet_stub_single.csv"
+                fasta           = "${testdata}proteomegenerator3/reference/Homo_sapiens.GRCh38.dna_sm.primary_assembly_chr9_1_1000000.fa"
+                gtf             = "${testdata}proteomegenerator3/reference/Homo_sapiens.GRCh38.91_chr9_1_1000000.gtf"
+                single_sample   = true
+                skip_qc         = true
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().count { true } > 0 }
+            )
+        }
+    }
+
+    test("multisample merge - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                def testdata    = "https://raw.githubusercontent.com/apsteinberg/test-datasets/"
+                outdir          = "$outputDir"
+                input           = "${projectDir}/tests/samplesheet_stub_multi.csv"
+                fasta           = "${testdata}proteomegenerator3/reference/Homo_sapiens.GRCh38.dna_sm.primary_assembly_chr9_1_1000000.fa"
+                gtf             = "${testdata}proteomegenerator3/reference/Homo_sapiens.GRCh38.91_chr9_1_1000000.gtf"
+                skip_qc         = true
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().count { true } > 0 }
+            )
+        }
+    }
+
+    test("single sample quant_only bam - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                def testdata       = "https://raw.githubusercontent.com/apsteinberg/test-datasets/"
+                outdir             = "$outputDir"
+                input              = "${projectDir}/tests/samplesheet_stub_single.csv"
+                fasta              = "${testdata}proteomegenerator3/reference/Homo_sapiens.GRCh38.dna_sm.primary_assembly_chr9_1_1000000.fa"
+                gtf                = "${testdata}proteomegenerator3/reference/Homo_sapiens.GRCh38.91_chr9_1_1000000.gtf"
+                quant_only         = true
+                skip_preprocessing = true
+                skip_qc            = true
+                skip_multisample   = true
+            }
+        }
+
+        then {
+            def processNames = workflow.trace.succeeded().collect { it.name.tokenize(':').last().tokenize(' ').first() }
+            assertAll(
+                { assert workflow.success },
+                { assert processNames.contains('BAMBU_QUANT') },
+                { assert !processNames.contains('BAMBU') },
+                { assert !processNames.contains('CRAM_TO_BAM') },
+                { assert !processNames.contains('SEQUANT_MERGE') },
+                { assert path("${outputDir}/quant/sample1/counts_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/CPM_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/fullLengthCounts_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/uniqueCounts_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/counts_gene.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/se.RData").exists() }
+            )
+        }
+    }
+
+    test("single sample quant_only cram with prebuilt annotations - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                def testdata   = "https://raw.githubusercontent.com/apsteinberg/test-datasets/"
+                def inputsDir  = new File("${outputDir}/inputs")
+                inputsDir.mkdirs()
+                def cramFile   = new File(inputsDir, "sample1.cram")
+                def craiFile   = new File(inputsDir, "sample1.cram.crai")
+                def faFile     = new File(inputsDir, "genome.fa")
+                def faiFile    = new File(inputsDir, "genome.fa.fai")
+                def rdsFile    = new File(inputsDir, "annotations.rds")
+                def ssFile     = new File(inputsDir, "samplesheet_cram.csv")
+                cramFile.text  = "stub"
+                craiFile.text  = "stub"
+                faFile.text    = ">chr1\nACGT\n"
+                faiFile.text   = "chr1\t4\t6\t4\t5\n"
+                rdsFile.text   = "stub"
+                ssFile.text    = "sample,bam,bai\nsample1,${cramFile.absolutePath},${craiFile.absolutePath}\n"
+
+                outdir             = "$outputDir"
+                input              = ssFile.absolutePath
+                fasta              = faFile.absolutePath
+                gtf                = null
+                annotations        = rdsFile.absolutePath
+                quant_only         = true
+                skip_preprocessing = true
+                skip_qc            = true
+                skip_multisample   = true
+            }
+        }
+
+        then {
+            def processNames = workflow.trace.succeeded().collect { it.name.tokenize(':').last().tokenize(' ').first() }
+            assertAll(
+                { assert workflow.success },
+                { assert processNames.contains('CRAM_TO_BAM') },
+                { assert processNames.contains('BAMBU_QUANT') },
+                { assert !processNames.contains('BAMBU') },
+                { assert !processNames.contains('SEQUANT_MERGE') },
+                { assert path("${outputDir}/quant/sample1/counts_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/CPM_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/fullLengthCounts_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/uniqueCounts_transcript.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/counts_gene.txt").exists() },
+                { assert path("${outputDir}/quant/sample1/se.RData").exists() }
+            )
+        }
+    }
+}
