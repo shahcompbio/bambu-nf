@@ -8,7 +8,7 @@ nextflow_pipeline {
 
     test("single sample - stub") {
 
-        options "-stub -profile test"
+        options "-stub"
 
         when {
             params {
@@ -32,7 +32,7 @@ nextflow_pipeline {
 
     test("multisample merge - stub") {
 
-        options "-stub -profile test"
+        options "-stub"
 
         when {
             params {
@@ -55,7 +55,7 @@ nextflow_pipeline {
 
     test("single sample quant_only bam - stub") {
 
-        options "-stub -profile test"
+        options "-stub"
 
         when {
             params {
@@ -91,7 +91,7 @@ nextflow_pipeline {
 
     test("single sample quant_only cram with prebuilt annotations - stub") {
 
-        options "-stub -profile test"
+        options "-stub"
 
         when {
             params {
