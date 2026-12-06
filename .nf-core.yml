@@ -31,6 +31,7 @@ lint:
     - report_comment
     - export_plots
   nf_test_content: False
+  included_configs: False
   files_exist:
     - CODE_OF_CONDUCT.md
     - assets/nf-core-bambu-nf_logo_light.png
@@ -39,6 +40,7 @@ lint:
     - .github/ISSUE_TEMPLATE/config.yml
     - .github/workflows/awstest.yml
     - .github/workflows/awsfulltest.yml
+    - .github/workflows/download_pipeline.yml
     - .github/workflows/nf-test.yml
     - .github/actions/get-shards/action.yml
     - .github/actions/nf-test/action.yml
