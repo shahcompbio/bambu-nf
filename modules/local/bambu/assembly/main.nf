@@ -3,7 +3,7 @@
 process BAMBU_ASSEMBLY {
     tag "${meta.id}_NDR_${meta.NDR}"
     label 'process_high_memory'
-    publishDir "${params.outdir}/${meta.id}/transcriptome_NDR_${meta.NDR}", mode: 'copy', overwrite: true
+    publishDir path: { "${params.outdir}/${meta.id}/transcriptome_NDR_${meta.NDR}" }, mode: 'copy', overwrite: true
 
     conda "${moduleDir}/environment.yml"
     container "quay.io/shahlab_singularity/bambu:3.10.0beta"
@@ -12,6 +12,7 @@ process BAMBU_ASSEMBLY {
     tuple val(meta), path(rds, arity: '1..*'), path(ref_gtf, stageAs: 'reference.gtf')
     val yieldsize
     path ref_genome
+    path annotations, stageAs: 'prebuilt_annotations.rds'
 
     output:
     tuple val(meta), path("se.RData"), emit: se
@@ -33,12 +34,15 @@ process BAMBU_ASSEMBLY {
     def args = task.ext.args ?: ''
     def rds_list = rds.join(',')
     def yieldSize = task.ext.yieldsize ?: yieldsize
+    def ref_gtf_arg = ref_gtf ? "--ref_gtf=${ref_gtf}" : ""
+    def annotations_arg = annotations ? "--annotations=${annotations}" : ""
     """
     transcript_assembly.R \\
         --rds=${rds_list} \\
         --yieldsize=${yieldSize} \\
         --ref_genome=${ref_genome} \\
-        --ref_gtf=reference.gtf \\
+        ${ref_gtf_arg} \\
+        ${annotations_arg} \\
         --ncore=${task.cpus} \\
         ${NDR_args} \\
         ${args} 2>&1 | tee bambu_assembly.log

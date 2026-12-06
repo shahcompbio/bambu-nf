@@ -69,6 +69,14 @@
                     "type": "string",
                     "description": "Path to reference transcriptome"
                 },
+                "annotations": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.rds$",
+                    "description": "Path to prebuilt Bambu annotations RDS file.",
+                    "help_text": "Optional prebuilt Bambu annotations object saved as an .rds file via `saveRDS(prepareAnnotations(gtf), 'annotations.rds')`. When provided, skips `prepareAnnotations()` per sample."
+                },
                 "igenomes_ignore": {
                     "type": "boolean",
                     "description": "Do not load the iGenomes reference config.",
