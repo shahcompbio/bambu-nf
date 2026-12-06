@@ -4,58 +4,57 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+`shahcompbio/bambu-nf` runs [Bambu](https://github.com/GoekeLab/bambu) on aligned ONT long-read BAM or CRAM files for transcript discovery, assembly, and quantification.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use `--input` to specify its location. It must be a comma-separated file with a header row and at least 3 columns (`sample`, `bam`, `bai`), plus an optional `rcFile` column when resuming from precomputed Bambu read-class `.rds` files (`--skip_preprocessing`).
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
-
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
+Both `.bam` (with `.bai` index) and `.cram` (with `.crai` index) files are supported. CRAM inputs are automatically converted to BAM using `samtools view` prior to preprocessing or quantification.
 
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
+sample,bam,bai
+SAMPLE1,/path/to/sample1.bam,/path/to/sample1.bam.bai
+SAMPLE2,/path/to/sample2.cram,/path/to/sample2.cram.crai
 ```
 
-### Full samplesheet
-
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
+| Column   | Description                                                                                                                   |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `sample` | Custom sample identifier (no spaces).                                                                                         |
+| `bam`    | Path to aligned long-read `.bam` or `.cram` file.                                                                             |
+| `bai`    | Path to corresponding `.bai` or `.crai` index file.                                                                           |
+| `rcFile` | Optional path to a precomputed Bambu read-class `.rds` file (used when `--skip_preprocessing` is set without `--quant_only`). |
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+
+## Quantification-only mode and prebuilt annotations
+
+To quantify reads against a fixed reference transcriptome without novel transcript discovery, pass `--quant_only --skip_preprocessing`. When quantifying many samples against the same GTF, you can prebuild the Bambu annotations object once (`saveRDS(bambu::prepareAnnotations(gtf), "annotations.rds")`) and pass it via `--annotations` to skip per-sample `prepareAnnotations()` overhead:
+
+```bash
+nextflow run shahcompbio/bambu-nf \
+    -profile singularity \
+    --input samplesheet.csv \
+    --fasta genome.fa \
+    --annotations annotations.rds \
+    --quant_only \
+    --skip_preprocessing \
+    --skip_qc \
+    --outdir ./results
+```
+
+If a `.fai` index exists alongside `--fasta`, it is automatically staged into `BAMBU_ASSEMBLY`; otherwise `Rsamtools::indexFa()` is run as a fallback.
 
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run shahcompbio/bambu-nf --input ./samplesheet.csv --outdir ./results --genome GRCh37 -profile docker
+nextflow run shahcompbio/bambu-nf --input ./samplesheet.csv --fasta genome.fa --gtf annotation.gtf --outdir ./results -profile docker
 ```
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
