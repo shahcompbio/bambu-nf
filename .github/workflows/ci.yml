@@ -40,6 +40,11 @@ jobs:
       - name: Set up nf-test
         uses: nf-core/setup-nf-test@v1
 
+      - name: Set up stub samtools for version checks
+        run: |
+          printf '#!/bin/sh\necho "samtools 1.21"\necho "Using htslib 1.21"\n' | sudo tee /usr/local/bin/samtools > /dev/null
+          sudo chmod +x /usr/local/bin/samtools
+
       - name: Run nf-test stub tests
         continue-on-error: ${{ matrix.NXF_VER == 'latest-everything' }}
         run: |

@@ -49,7 +49,7 @@ template:
   name: bambu-nf
   description: run Bambu for ONT transcript assembly
   author: Asher Preska Steinberg
-  version: 1.1.1
+  version: 1.2.0
   force: true
   outdir: .
   is_nfcore: false

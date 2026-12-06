@@ -12,47 +12,50 @@
 
 ## Introduction
 
-**shahcompbio/bambu-nf** is a bioinformatics pipeline that ...
+**shahcompbio/bambu-nf** is a Nextflow DSL2 bioinformatics pipeline for long-read (ONT) transcript discovery, assembly, and quantification using [Bambu](https://github.com/GoekeLab/bambu). It accepts aligned BAM or CRAM files (automatically converting CRAM to BAM when needed), optionally filters reads and generates read QC with NanoPlot/MultiQC, and supports single-sample assembly, multi-sample merged assembly + quantification, and quantification-only (`--quant_only`) modes with optional prebuilt Bambu annotation objects (`--annotations`).
 
-<!-- TODO nf-core:
-   Complete this sentence with a 2-3 sentence summary of what types of data the pipeline ingests, a brief overview of the
-   major pipeline sections and the types of output it produces. You're giving an overview to someone new
-   to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
--->
-
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/contributing/design_guidelines#examples for examples.   -->
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))2. Present QC for raw reads ([`MultiQC`](http://multiqc.info/))
+1. CRAM to BAM conversion ([`samtools view`](https://www.htslib.org/)) when CRAM inputs are provided
+2. Optional read filtering by MAPQ, read length, and accessory chromosomes ([`samtools view`](https://www.htslib.org/)) and Bambu read-class generation
+3. Post-filtering read QC ([`NanoPlot`](https://github.com/wdecoster/NanoPlot))
+4. Transcript discovery and/or quantification ([`Bambu`](https://github.com/GoekeLab/bambu)) in single-sample, multi-sample merge, or `--quant_only` mode
+5. Filtering for full-length detected transcripts (`detected_transcripts.gtf`)
+6. Aggregate QC and software version reporting ([`MultiQC`](http://multiqc.info/))
 
 ## Usage
 
 > [!NOTE]
 > If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/usage/installation) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/usage/introduction#how-to-run-a-pipeline) with `-profile test` before running the workflow on actual data.
 
-<!-- TODO nf-core: Describe the minimum required steps to execute the pipeline, e.g. how to prepare samplesheets.
-     Explain what rows and columns represent. For instance (please edit as appropriate):
-
-First, prepare a samplesheet with your input data that looks as follows:
-
-`samplesheet.csv`:
+First, prepare a samplesheet (`samplesheet.csv`) with `sample`, `bam` (`.bam` or `.cram`), `bai` (`.bai` or `.crai`), and optionally `rcFile` (`.rds` from a previous Bambu run when using `--skip_preprocessing`):
 
 ```csv
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
+sample,bam,bai
+SAMPLE1,/path/to/sample1.bam,/path/to/sample1.bam.bai
+SAMPLE2,/path/to/sample2.cram,/path/to/sample2.cram.crai
 ```
 
-Each row represents a fastq file (single-end) or a pair of fastq files (paired end).
-
--->
-
-Now, you can run the pipeline using:
-
-<!-- TODO nf-core: update the following command to include all required parameters for a minimal example -->
+Run transcript discovery and quantification:
 
 ```bash
 nextflow run shahcompbio/bambu-nf \
    -profile <docker/singularity/.../institute> \
    --input samplesheet.csv \
+   --fasta genome.fa \
+   --gtf annotation.gtf \
+   --outdir <OUTDIR>
+```
+
+Run quantification-only mode with optional prebuilt Bambu annotations (`annotations.rds`):
+
+```bash
+nextflow run shahcompbio/bambu-nf \
+   -profile <docker/singularity/.../institute> \
+   --input samplesheet.csv \
+   --fasta genome.fa \
+   --annotations annotations.rds \
+   --quant_only \
+   --skip_preprocessing \
+   --skip_qc \
    --outdir <OUTDIR>
 ```
 

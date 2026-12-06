@@ -141,6 +141,12 @@ workflow PIPELINE_COMPLETION {
 //
 def validateInputParameters() {
     genomeExistsError()
+    if (!params.gtf && !params.annotations) {
+        error("Either --gtf or --annotations must be provided.")
+    }
+    if (!params.skip_preprocessing && !params.gtf) {
+        error("--gtf is required when preprocessing is enabled (--skip_preprocessing is false).")
+    }
 }
 
 //
