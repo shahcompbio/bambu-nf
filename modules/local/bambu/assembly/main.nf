@@ -23,6 +23,9 @@ process BAMBU_ASSEMBLY {
     tuple val(meta), path("CPM_transcript.txt"), optional: true, emit: transcript_cpms
     tuple val(meta), path("fullLengthCounts_transcript.txt"), optional: true, emit: full_len_counts
     tuple val(meta), path("uniqueCounts_transcript.txt"), optional: true, emit: unique_counts
+    tuple val(meta), path("splicedCompatibleCounts_transcript.txt"), optional: true, emit: spliced_compat_counts
+    tuple val(meta), path("distTable.tsv.gz"), optional: true, emit: dist_table
+    tuple val(meta), path("rc_out/*.rds"), optional: true, emit: read_classes
     tuple val(meta), path("bambu_assembly.log"), emit: log
     path "versions.yml", emit: versions
 
